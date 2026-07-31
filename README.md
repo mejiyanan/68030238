@@ -11,8 +11,6 @@
 
 # จำนวนครั้งที่ใช้ AI
 
-Claim offer
-
 Today 1:14 PM
 222A50DA-33AF-4F6A-AC15-D9B09BBC124E.jpeg
 ต้องทำยังไงบ้าง
