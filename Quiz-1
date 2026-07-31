@@ -1,0 +1,132 @@
+// ข้อ 1: LED 8 ดวงวิ่งไป-กลับ
+// BT1 เพิ่มความเร็ว, BT2 ลดความเร็ว
+// ปรับได้ทั้งหมด 8 ระดับ
+
+const byte ledPins[8] = {23, 22, 21, 19, 18, 5, 17, 16};
+
+const byte BTN_PLUS  = 32;  // PUSH BT1
+const byte BTN_MINUS = 33;  // PUSH BT2
+
+// ระดับ 1 ช้าที่สุด -> ระดับ 8 เร็วที่สุด
+const unsigned long speedDelay[8] = {
+  800, 650, 500, 400, 300, 220, 150, 80
+};
+
+byte speedLevel = 3;  // เริ่มที่ระดับ 4
+byte ledPosition = 0;
+int direction = 1;
+
+bool idlePlus;
+bool idleMinus;
+bool plusPressed = false;
+bool minusPressed = false;
+
+unsigned long lastMove = 0;
+unsigned long lastButton = 0;
+
+void showLed(byte position) {
+  for (byte i = 0; i < 8; i++) {
+    digitalWrite(ledPins[i], LOW);
+  }
+
+  digitalWrite(ledPins[position], HIGH);
+}
+
+void moveLed() {
+  ledPosition += direction;
+
+  if (ledPosition >= 7) {
+    ledPosition = 7;
+    direction = -1;
+  }
+
+  if (ledPosition == 0) {
+    direction = 1;
+  }
+
+  showLed(ledPosition);
+}
+
+void showSpeedLevel() {
+  Serial.print("Speed level: ");
+  Serial.println(speedLevel + 1);
+}
+
+void readButtons() {
+  bool plusNow = digitalRead(BTN_PLUS);
+  bool minusNow = digitalRead(BTN_MINUS);
+
+  // BT1: เพิ่มความเร็ว
+  if (plusNow != idlePlus && plusPressed == false) {
+    if (millis() - lastButton > 120) {
+      plusPressed = true;
+      lastButton = millis();
+
+      if (speedLevel < 7) {
+        speedLevel++;
+        showSpeedLevel();
+
+        // เปลี่ยนระดับและขยับ LED ทันที
+        moveLed();
+        lastMove = millis();
+      }
+    }
+  }
+
+  if (plusNow == idlePlus) {
+    plusPressed = false;
+  }
+
+  // BT2: ลดความเร็ว
+  if (minusNow != idleMinus && minusPressed == false) {
+    if (millis() - lastButton > 120) {
+      minusPressed = true;
+      lastButton = millis();
+
+      if (speedLevel > 0) {
+        speedLevel--;
+        showSpeedLevel();
+
+        // เปลี่ยนระดับและขยับ LED ทันที
+        moveLed();
+        lastMove = millis();
+      }
+    }
+  }
+
+  if (minusNow == idleMinus) {
+    minusPressed = false;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  for (byte i = 0; i < 8; i++) {
+    pinMode(ledPins[i], OUTPUT);
+    digitalWrite(ledPins[i], LOW);
+  }
+
+  pinMode(BTN_PLUS, INPUT);
+  pinMode(BTN_MINUS, INPUT);
+
+  delay(200);
+
+  // อ่านสถานะตอนยังไม่กดปุ่ม
+  idlePlus = digitalRead(BTN_PLUS);
+  idleMinus = digitalRead(BTN_MINUS);
+
+  showLed(ledPosition);
+
+  Serial.println("LED Speed Control Ready");
+  showSpeedLevel();
+}
+
+void loop() {
+  readButtons();
+
+  if (millis() - lastMove >= speedDelay[speedLevel]) {
+    moveLed();
+    lastMove = millis();
+  }
+}
